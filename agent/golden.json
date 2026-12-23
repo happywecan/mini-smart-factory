@@ -1,0 +1,102 @@
+[
+ {
+  "id": "G01",
+  "question": "目前線上（還沒完工）有幾個 lot？",
+  "sql": "SELECT count(*) FROM v_fab_wip"
+ },
+ {
+  "id": "G02",
+  "question": "哪一站目前排隊的 lot 最多？",
+  "sql": "SELECT step_name FROM v_fab_wip_by_step ORDER BY queued DESC, step_name LIMIT 1"
+ },
+ {
+  "id": "G03",
+  "question": "已完工 lot 的平均 cycle time 是幾小時？",
+  "sql": "SELECT avg(cycle_hours) FROM v_fab_lot_cycle"
+ },
+ {
+  "id": "G04",
+  "question": "已完工的 lot 裡有幾個逾期？",
+  "sql": "SELECT count(*) FROM v_fab_lot_cycle WHERE is_late"
+ },
+ {
+  "id": "G05",
+  "question": "已完工 lot 的逾期率是多少（0 到 1）？",
+  "sql": "SELECT avg(CASE WHEN is_late THEN 1.0 ELSE 0.0 END) FROM v_fab_lot_cycle"
+ },
+ {
+  "id": "G06",
+  "question": "哪一站的平均排隊時間最長？",
+  "sql": "SELECT step_name FROM v_fab_step_stats ORDER BY avg_queue_min DESC, step_name LIMIT 1"
+ },
+ {
+  "id": "G07",
+  "question": "利用率最高的機台是哪一台？",
+  "sql": "SELECT tool_id FROM v_fab_tool_util ORDER BY utilization DESC, tool_id LIMIT 1"
+ },
+ {
+  "id": "G08",
+  "question": "哪一站的平均處理時間最長？",
+  "sql": "SELECT step_name FROM v_fab_step_stats ORDER BY avg_process_min DESC, step_name LIMIT 1"
+ },
+ {
+  "id": "G09",
+  "question": "hot lot 的平均 cycle time 是幾小時？",
+  "sql": "SELECT avg(cycle_hours) FROM v_fab_lot_cycle WHERE priority = 1"
+ },
+ {
+  "id": "G10",
+  "question": "一般 lot（非 hot lot）的平均 cycle time 是幾小時？",
+  "sql": "SELECT avg(cycle_hours) FROM v_fab_lot_cycle WHERE priority = 0"
+ },
+ {
+  "id": "G11",
+  "question": "產品 A100 已完工幾個 lot？",
+  "sql": "SELECT count(*) FROM v_fab_lot_cycle WHERE product = 'A100'"
+ },
+ {
+  "id": "G12",
+  "question": "目前有幾個 lot 被 hold？",
+  "sql": "SELECT count(*) FROM v_fab_wip WHERE hold_reason IS NOT NULL"
+ },
+ {
+  "id": "G13",
+  "question": "非預期故障時數最多的是哪一台機台？",
+  "sql": "SELECT tool_id FROM v_fab_tool_util ORDER BY udt_hours DESC, tool_id LIMIT 1"
+ },
+ {
+  "id": "G14",
+  "question": "LITHO 站每台機台的利用率各是多少？",
+  "sql": "SELECT tool_id, utilization FROM v_fab_tool_util WHERE station = 'LITHO' ORDER BY tool_id"
+ },
+ {
+  "id": "G15",
+  "question": "每一站的平均排隊時間（分鐘）各是多少？",
+  "sql": "SELECT step_name, avg_queue_min FROM v_fab_step_stats ORDER BY step_seq"
+ },
+ {
+  "id": "G16",
+  "question": "cycle time 最長的 5 個 lot 是哪些？",
+  "sql": "SELECT lot_id, cycle_hours FROM v_fab_lot_cycle ORDER BY cycle_hours DESC, lot_id LIMIT 5"
+ },
+ {
+  "id": "G17",
+  "question": "目前在 LITHO 排隊的 lot 有幾個？",
+  "sql": "SELECT queued FROM v_fab_wip_by_step WHERE step_name = 'LITHO'"
+ },
+ {
+  "id": "G18",
+  "question": "每個產品的平均排隊時間（小時）各是多少？",
+  "sql": "SELECT product, avg(queue_hours) FROM v_fab_lot_cycle GROUP BY product ORDER BY product"
+ },
+ {
+  "id": "G19",
+  "question": "可用率（availability）低於 0.94 的機台有哪些？",
+  "sql": "SELECT tool_id FROM v_fab_tool_util WHERE availability < 0.94 ORDER BY tool_id"
+ },
+ {
+  "id": "G20",
+  "question": "所有已完工 lot 的排隊時間占 cycle time 的比例是多少？",
+  "sql": "SELECT sum(queue_hours) / sum(cycle_hours) FROM v_fab_lot_cycle"
+ }
+]

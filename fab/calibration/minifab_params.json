@@ -1,0 +1,442 @@
+{
+ "source": "SEMATECH MIMAC minifab",
+ "pr": [
+  {
+   "product": "Pa wafer",
+   "step": "S1",
+   "tool": "Ma",
+   "group": "Ma&b",
+   "operators": [
+    "P01"
+   ],
+   "load": 20.0,
+   "unload": 40.0,
+   "per_wafer": 3.0,
+   "per_lot": 75.0,
+   "per_batch": 225.0,
+   "batch_max_wafers": 75,
+   "travel": 8.0
+  },
+  {
+   "product": "Pa wafer",
+   "step": "S2",
+   "tool": "Mc",
+   "group": "Mc&d",
+   "operators": [
+    "P01",
+    "P02"
+   ],
+   "load": 15.0,
+   "unload": 15.0,
+   "per_wafer": 1.2,
+   "per_lot": 30.0,
+   "per_batch": 30.0,
+   "batch_max_wafers": 25,
+   "travel": 4.0
+  },
+  {
+   "product": "Pa wafer",
+   "step": "S3",
+   "tool": "Me",
+   "group": "Me",
+   "operators": [
+    "P02"
+   ],
+   "load": 10.0,
+   "unload": 10.0,
+   "per_wafer": 2.2,
+   "per_lot": 55.0,
+   "per_batch": 55.0,
+   "batch_max_wafers": 25,
+   "travel": 4.0
+  },
+  {
+   "product": "Pa wafer",
+   "step": "S4",
+   "tool": "Md",
+   "group": "Mc&d",
+   "operators": [
+    "P01",
+    "P02"
+   ],
+   "load": 15.0,
+   "unload": 15.0,
+   "per_wafer": 2.0,
+   "per_lot": 50.0,
+   "per_batch": 50.0,
+   "batch_max_wafers": 25,
+   "travel": 8.0
+  },
+  {
+   "product": "Pa wafer",
+   "step": "S5",
+   "tool": "Mb",
+   "group": "Ma&b",
+   "operators": [
+    "P01"
+   ],
+   "load": 20.0,
+   "unload": 40.0,
+   "per_wafer": 3.4,
+   "per_lot": 85.0,
+   "per_batch": 255.0,
+   "batch_max_wafers": 75,
+   "travel": 4.0
+  },
+  {
+   "product": "Pa wafer",
+   "step": "S6",
+   "tool": "Me",
+   "group": "Me",
+   "operators": [
+    "P02"
+   ],
+   "load": 10.0,
+   "unload": 10.0,
+   "per_wafer": 2.2,
+   "per_lot": 55.0,
+   "per_batch": 55.0,
+   "batch_max_wafers": 25,
+   "travel": 8.0
+  },
+  {
+   "product": "Pb wafer",
+   "step": "S1",
+   "tool": "Ma",
+   "group": "Ma&b",
+   "operators": [
+    "P01"
+   ],
+   "load": 20.0,
+   "unload": 40.0,
+   "per_wafer": 3.0,
+   "per_lot": 75.0,
+   "per_batch": 225.0,
+   "batch_max_wafers": 75,
+   "travel": 8.0
+  },
+  {
+   "product": "Pb wafer",
+   "step": "S2",
+   "tool": "Mc",
+   "group": "Mc&d",
+   "operators": [
+    "P01",
+    "P02"
+   ],
+   "load": 15.0,
+   "unload": 15.0,
+   "per_wafer": 1.2,
+   "per_lot": 30.0,
+   "per_batch": 30.0,
+   "batch_max_wafers": 25,
+   "travel": 4.0
+  },
+  {
+   "product": "Pb wafer",
+   "step": "S3",
+   "tool": "Me",
+   "group": "Me",
+   "operators": [
+    "P02"
+   ],
+   "load": 10.0,
+   "unload": 10.0,
+   "per_wafer": 2.2,
+   "per_lot": 55.0,
+   "per_batch": 55.0,
+   "batch_max_wafers": 25,
+   "travel": 4.0
+  },
+  {
+   "product": "Pb wafer",
+   "step": "S4",
+   "tool": "Md",
+   "group": "Mc&d",
+   "operators": [
+    "P01",
+    "P02"
+   ],
+   "load": 15.0,
+   "unload": 15.0,
+   "per_wafer": 2.0,
+   "per_lot": 50.0,
+   "per_batch": 50.0,
+   "batch_max_wafers": 25,
+   "travel": 8.0
+  },
+  {
+   "product": "Pb wafer",
+   "step": "S5",
+   "tool": "Mb",
+   "group": "Ma&b",
+   "operators": [
+    "P01"
+   ],
+   "load": 20.0,
+   "unload": 40.0,
+   "per_wafer": 3.4,
+   "per_lot": 85.0,
+   "per_batch": 255.0,
+   "batch_max_wafers": 75,
+   "travel": 4.0
+  },
+  {
+   "product": "Pb wafer",
+   "step": "S6",
+   "tool": "Me",
+   "group": "Me",
+   "operators": [
+    "P02"
+   ],
+   "load": 10.0,
+   "unload": 10.0,
+   "per_wafer": 2.2,
+   "per_lot": 55.0,
+   "per_batch": 55.0,
+   "batch_max_wafers": 25,
+   "travel": 8.0
+  },
+  {
+   "product": "T_wafer",
+   "step": "S1",
+   "tool": "Ma",
+   "group": "Ma&b",
+   "operators": [
+    "P01"
+   ],
+   "load": 20.0,
+   "unload": 40.0,
+   "per_wafer": 3.0,
+   "per_lot": 75.0,
+   "per_batch": 225.0,
+   "batch_max_wafers": 75,
+   "travel": 8.0
+  },
+  {
+   "product": "T_wafer",
+   "step": "S2",
+   "tool": "Mc",
+   "group": "Mc&d",
+   "operators": [
+    "P01",
+    "P02"
+   ],
+   "load": 15.0,
+   "unload": 15.0,
+   "per_wafer": 1.2,
+   "per_lot": 30.0,
+   "per_batch": 30.0,
+   "batch_max_wafers": 25,
+   "travel": 4.0
+  },
+  {
+   "product": "T_wafer",
+   "step": "S3",
+   "tool": "Me",
+   "group": "Me",
+   "operators": [
+    "P02"
+   ],
+   "load": 10.0,
+   "unload": 10.0,
+   "per_wafer": 2.2,
+   "per_lot": 55.0,
+   "per_batch": 55.0,
+   "batch_max_wafers": 25,
+   "travel": 4.0
+  },
+  {
+   "product": "T_wafer",
+   "step": "S4",
+   "tool": "Md",
+   "group": "Mc&d",
+   "operators": [
+    "P01",
+    "P02"
+   ],
+   "load": 15.0,
+   "unload": 15.0,
+   "per_wafer": 2.0,
+   "per_lot": 50.0,
+   "per_batch": 50.0,
+   "batch_max_wafers": 25,
+   "travel": 8.0
+  },
+  {
+   "product": "T_wafer",
+   "step": "S5",
+   "tool": "Mb",
+   "group": "Ma&b",
+   "operators": [
+    "P01"
+   ],
+   "load": 20.0,
+   "unload": 40.0,
+   "per_wafer": 3.4,
+   "per_lot": 85.0,
+   "per_batch": 255.0,
+   "batch_max_wafers": 75,
+   "travel": 4.0
+  },
+  {
+   "product": "T_wafer",
+   "step": "S6",
+   "tool": "Me",
+   "group": "Me",
+   "operators": [
+    "P02"
+   ],
+   "load": 10.0,
+   "unload": 10.0,
+   "per_wafer": 2.2,
+   "per_lot": 55.0,
+   "per_batch": 55.0,
+   "batch_max_wafers": 25,
+   "travel": 8.0
+  }
+ ],
+ "ts": [
+  {
+   "group": "Ma&b",
+   "quantity": 2,
+   "op_load_fraction": 0.033333,
+   "op_unload_fraction": 0.066667,
+   "op_process_fraction": 0.0,
+   "downtimes": [
+    {
+     "name": "PM",
+     "type": 0,
+     "between": 1440.0,
+     "duration": 75.0
+    }
+   ]
+  },
+  {
+   "group": "Mc&d",
+   "quantity": 2,
+   "op_load_fraction": 0.025,
+   "op_unload_fraction": 0.025,
+   "op_process_fraction": 0.0,
+   "downtimes": [
+    {
+     "name": "PM",
+     "type": 0,
+     "between": 720.0,
+     "duration": 120.0
+    },
+    {
+     "name": "EM",
+     "type": 0,
+     "between": 5040.0,
+     "duration": 300.0
+    }
+   ]
+  },
+  {
+   "group": "Me",
+   "quantity": 1,
+   "op_load_fraction": 0.016667,
+   "op_unload_fraction": 0.016667,
+   "op_process_fraction": 0.0,
+   "downtimes": [
+    {
+     "name": "PM",
+     "type": 0,
+     "between": 720.0,
+     "duration": 30.0
+    }
+   ]
+  }
+ ],
+ "vr": [
+  {
+   "product": "1 Product 1 Pa wafer",
+   "start_rate_per_day": 7.28571,
+   "lot_size": 25
+  },
+  {
+   "product": "2 Product 2 Pb wafer",
+   "start_rate_per_day": 4.28571,
+   "lot_size": 25
+  },
+  {
+   "product": "3 Product 3 test wafer",
+   "start_rate_per_day": 0.42857,
+   "lot_size": 25
+  }
+ ],
+ "os": [
+  {
+   "operator_set": "PO1",
+   "quantity": 1,
+   "breaks": [
+    {
+     "between": 360.0,
+     "duration": 60.0
+    },
+    {
+     "between": 720.0,
+     "duration": 60.0
+    }
+   ]
+  },
+  {
+   "operator_set": "PO2",
+   "quantity": 1,
+   "breaks": [
+    {
+     "between": 360.0,
+     "duration": 60.0
+    },
+    {
+     "between": 720.0,
+     "duration": 60.0
+    }
+   ]
+  },
+  {
+   "operator_set": "MT1",
+   "quantity": 1,
+   "breaks": [
+    {
+     "between": 360.0,
+     "duration": 45.0
+    },
+    {
+     "between": 720.0,
+     "duration": 30.0
+    }
+   ]
+  }
+ ],
+ "check": {
+  "A_load+unload+batch": {
+   "raw_days_per_lot": 0.618,
+   "max_lots_per_day": {
+    "Ma&b": 14.4,
+    "Mc&d": 20.57,
+    "Me": 9.6
+   },
+   "load_at_12_lots_per_day": 1.25
+  },
+  "B_batch_only": {
+   "raw_days_per_lot": 0.465,
+   "max_lots_per_day": {
+    "Ma&b": 18.0,
+    "Mc&d": 36.0,
+    "Me": 13.09
+   },
+   "load_at_12_lots_per_day": 0.917
+  }
+ },
+ "published": {
+  "raw_days": 0.6,
+  "load_pct_of_max": 91.3,
+  "avg_cycle_days": [
+   1.8,
+   1.8,
+   1.9
+  ]
+ }
+}

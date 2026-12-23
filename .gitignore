@@ -1,0 +1,21 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+data/raw/
+experiments/results/*.csv
+.ipynb_checkpoints/
+.vscode/
+.idea/
+
+drives/*.csv
+
+fab/out/
+fab/reports/base_run/
+agent/audit/
+tools/logparse.exe
+fab/export/
+
+# 私人筆記與本地工作檔，不納入版本控制
+private/

@@ -1,0 +1,224 @@
+{
+  "uid": "oee",
+  "title": "稼動率 OEE",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": {
+    "from": "now-8h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "怎麼看這張圖",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**OEE = 這台機器實際做出的良品 ÷ 它理論上最多能做的量。** 100% 代表從不停機、全速、零不良。\n\n① 看大數字，找**最低**的那台 → ② 看下面表格，知道它是**停太久、跑太慢、還是不良品太多** → ③ 看時間軸，知道**什麼時候**出事。"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "各機台 OEE（越高越好）",
+      "datasource": {
+        "type": "postgres",
+        "uid": "factory-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "factory-db"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT max(a*p*q) FILTER (WHERE machine = '1號機') AS \"1號機\", max(a*p*q) FILTER (WHERE machine = '2號機') AS \"2號機\", max(a*p*q) FILTER (WHERE machine = '3號機') AS \"3號機\" FROM (\nSELECT machine,\n       count(*) FILTER (WHERE state = '生產中')::numeric / count(*)            AS a,\n       sum(produced)::numeric / nullif(sum(ideal) FILTER (WHERE state = '生產中'), 0) AS p,\n       sum(produced - defects)::numeric / nullif(sum(produced), 0)             AS q\nFROM oee_minute WHERE $__timeFilter(ts)\nGROUP BY machine\n) t"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 0,
+          "min": 0,
+          "max": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.7
+              },
+              {
+                "color": "green",
+                "value": 0.85
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "background",
+        "textMode": "value_and_name",
+        "graphMode": "none"
+      }
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "差在哪裡？",
+      "datasource": {
+        "type": "postgres",
+        "uid": "factory-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "factory-db"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT machine AS \"機台\", round(a*100) || '%' AS \"稼動率（有沒有在動）\", round(p*100) || '%' AS \"表現率（動得快不快）\", round(q*100) || '%' AS \"良率（做得好不好）\", CASE least(a, p, q) WHEN a THEN '停機太久' WHEN p THEN '速度太慢' ELSE '不良品太多' END AS \"最大問題\" FROM (\nSELECT machine,\n       count(*) FILTER (WHERE state = '生產中')::numeric / count(*)            AS a,\n       sum(produced)::numeric / nullif(sum(ideal) FILTER (WHERE state = '生產中'), 0) AS p,\n       sum(produced - defects)::numeric / nullif(sum(produced), 0)             AS q\nFROM oee_minute WHERE $__timeFilter(ts)\nGROUP BY machine\n) t ORDER BY machine"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 4,
+      "type": "state-timeline",
+      "title": "每台機器什麼時候在做什麼",
+      "datasource": {
+        "type": "postgres",
+        "uid": "factory-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "factory-db"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ts AS time, max(state) FILTER (WHERE machine = '1號機') AS \"1號機\", max(state) FILTER (WHERE machine = '2號機') AS \"2號機\", max(state) FILTER (WHERE machine = '3號機') AS \"3號機\" FROM oee_minute WHERE $__timeFilter(ts) GROUP BY ts ORDER BY ts"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "生產中": {
+                  "color": "green"
+                },
+                "故障": {
+                  "color": "red"
+                },
+                "缺料": {
+                  "color": "orange"
+                },
+                "換線": {
+                  "color": "blue"
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "never",
+        "legend": {
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "停機原因排行（分鐘）",
+      "datasource": {
+        "type": "postgres",
+        "uid": "factory-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "factory-db"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT machine AS \"機台\", state AS \"原因\", count(*) AS \"停了幾分鐘\" FROM oee_minute WHERE $__timeFilter(ts) AND state <> '生產中' GROUP BY machine, state ORDER BY count(*) DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}

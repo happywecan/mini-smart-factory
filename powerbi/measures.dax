@@ -1,0 +1,57 @@
+// Mini Fab — Power BI 量值（DAX）。尚未在 Power BI Desktop 實際載入驗證，見 powerbi/README.md 的檢查清單。
+// 資料表：dim_station, dim_tool, dim_lot, fact_lot_step, fact_tool_state, fact_rule_runs（fab/export/powerbi/*.csv）
+
+// ===== 第 1 頁：在線與瓶頸 =====
+Lots Done = CALCULATE ( DISTINCTCOUNT ( dim_lot[lot_id] ), dim_lot[status] = "DONE" )
+
+WIP Lots = CALCULATE ( DISTINCTCOUNT ( dim_lot[lot_id] ), dim_lot[status] = "WIP" )
+
+Avg Queue Min = AVERAGE ( fact_lot_step[queue_min] )
+
+Avg Process Min = AVERAGE ( fact_lot_step[process_min] )
+
+// 排隊占停留時間的比例：>50% 代表這一站的問題是「等」而不是「做」
+Queue Share = DIVIDE ( [Avg Queue Min], [Avg Queue Min] + [Avg Process Min] )
+
+// 在目前篩選（例如選到某個產品）下，平均排隊最長的站
+Bottleneck Station =
+MAXX ( TOPN ( 1, VALUES ( dim_station[step_name] ), [Avg Queue Min], DESC ), dim_station[step_name] )
+
+// ===== 第 2 頁：cycle time 與逾期 =====
+// lot 層級：完工時間 - 投料時間（小時）。AVERAGEX 逐 lot 算再平均，不能直接平均事實表
+Avg Cycle Hours =
+AVERAGEX (
+    FILTER ( dim_lot, dim_lot[status] = "DONE" ),
+    DATEDIFF ( dim_lot[release_ts], dim_lot[finish_ts], MINUTE ) / 60.0
+)
+
+Late Lots =
+COUNTROWS ( FILTER ( dim_lot, dim_lot[status] = "DONE" && dim_lot[finish_ts] > dim_lot[due_ts] ) )
+
+Late Rate = DIVIDE ( [Late Lots], [Lots Done] )
+
+// ===== 第 3 頁：機台 =====
+Tool Hours = SUM ( fact_tool_state[hours] )
+
+PRD Hours = CALCULATE ( [Tool Hours], fact_tool_state[state] = "PRD" )
+
+Utilization = DIVIDE ( [PRD Hours], [Tool Hours] )
+
+Availability = DIVIDE ( CALCULATE ( [Tool Hours], fact_tool_state[state] IN { "PRD", "SBY" } ), [Tool Hours] )
+
+Downtime Hours = CALCULATE ( [Tool Hours], fact_tool_state[state] IN { "UDT", "SDT" } )
+
+// ===== 第 4 頁：派工規則比較（fact_rule_runs，15 個 seed × 3 規則 × 3 負載）=====
+Rule Avg CT Hours = AVERAGE ( fact_rule_runs[ct_mean_h] )
+
+Rule P95 CT Hours = AVERAGE ( fact_rule_runs[ct_p95_h] )
+
+Rule Late Rate = AVERAGE ( fact_rule_runs[late_rate] )
+
+Rule Unfinished = AVERAGE ( fact_rule_runs[unfinished] )
+
+// 相對 FIFO 的差（同一負載內）。注意：這是兩組平均相減，沒有配對信賴區間；
+// 顯著性請看 fab/reports/dispatching_report.md 的配對 CI
+Late Rate vs FIFO =
+[Rule Late Rate]
+    - CALCULATE ( [Rule Late Rate], fact_rule_runs[rule] = "fifo", ALLEXCEPT ( fact_rule_runs, fact_rule_runs[load] ) )

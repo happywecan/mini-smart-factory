@@ -1,0 +1,28 @@
+apiVersion: 1
+
+datasources:
+  - name: Factory DB
+    uid: factory-db
+    type: postgres
+    url: db:5432
+    user: $POSTGRES_USER
+    isDefault: true
+    secureJsonData:
+      password: $POSTGRES_PASSWORD
+    jsonData:
+      database: $POSTGRES_DB
+      sslmode: disable
+      postgresVersion: 1600
+
+  # fab 儀表板專用：唯讀帳號 grafana_ro，只能讀 v_fab_* view（db/init/005_grafana_ro.sql）
+  - name: Fab DB (read-only)
+    uid: fab-db
+    type: postgres
+    url: db:5432
+    user: grafana_ro
+    secureJsonData:
+      password: $GRAFANA_RO_PASSWORD
+    jsonData:
+      database: $POSTGRES_DB
+      sslmode: disable
+      postgresVersion: 1600

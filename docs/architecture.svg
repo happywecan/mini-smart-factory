@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="820" viewBox="0 0 680 410" font-family="'Microsoft JhengHei','Noto Sans TC',sans-serif">
+<title>迷你智慧工廠架構圖</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 2L8 5L2 8" fill="none" stroke="#5E5E5E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="680" height="410" fill="#FFFFFF"/>
+<g stroke-width="0.5">
+<rect x="40" y="150" width="170" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56"/>
+<rect x="40" y="280" width="170" height="56" rx="8" fill="#E1F5EE" stroke="#0F6E56"/>
+<rect x="275" y="150" width="140" height="56" rx="8" fill="#EFEFEF" stroke="#5E5E5E"/>
+<rect x="450" y="50" width="190" height="56" rx="8" fill="#EEEDFE" stroke="#534AB7"/>
+<rect x="450" y="150" width="190" height="56" rx="8" fill="#FAECE7" stroke="#993C1D"/>
+<rect x="450" y="250" width="190" height="56" rx="8" fill="#FAECE7" stroke="#993C1D"/>
+</g>
+<g text-anchor="middle" dominant-baseline="central">
+<text x="125" y="170" font-size="14" font-weight="500" fill="#085041">虛擬晶圓廠模擬</text>
+<text x="125" y="190" font-size="12" fill="#0F6E56">SimPy、3 種派工規則</text>
+<text x="125" y="300" font-size="14" font-weight="500" fill="#085041">派工與瓶頸分析</text>
+<text x="125" y="320" font-size="12" fill="#0F6E56">找出哪一站最塞</text>
+<text x="345" y="170" font-size="14" font-weight="500" fill="#444444">PostgreSQL</text>
+<text x="345" y="190" font-size="12" fill="#5E5E5E">資料庫</text>
+<text x="545" y="70" font-size="14" font-weight="500" fill="#3C3489">MES 製造執行系統</text>
+<text x="545" y="90" font-size="12" fill="#534AB7">進出站、鎖機台、HOLD</text>
+<text x="545" y="170" font-size="14" font-weight="500" fill="#712B13">AI 查詢 Agent</text>
+<text x="545" y="190" font-size="12" fill="#993C1D">中文提問，唯讀帳號</text>
+<text x="545" y="270" font-size="14" font-weight="500" fill="#712B13">報表自動化</text>
+<text x="545" y="290" font-size="12" fill="#993C1D">Power BI、Excel VBA</text>
+</g>
+<g fill="none" stroke="#5E5E5E" stroke-width="1.5">
+<line x1="210" y1="178" x2="273" y2="178" marker-end="url(#a)"/>
+<line x1="125" y1="206" x2="125" y2="278" marker-end="url(#a)"/>
+<path d="M415 165 L432 165 L432 78 L448 78" marker-start="url(#a)" marker-end="url(#a)"/>
+<line x1="415" y1="178" x2="448" y2="178" marker-end="url(#a)"/>
+<path d="M415 191 L432 191 L432 278 L448 278" marker-end="url(#a)"/>
+</g>
+<g stroke-width="0.5">
+<rect x="40" y="372" width="12" height="12" rx="2" fill="#EEEDFE" stroke="#534AB7"/>
+<rect x="230" y="372" width="12" height="12" rx="2" fill="#E1F5EE" stroke="#0F6E56"/>
+<rect x="450" y="372" width="12" height="12" rx="2" fill="#FAECE7" stroke="#993C1D"/>
+</g>
+<g dominant-baseline="central" font-size="12" fill="#444444">
+<text x="60" y="378">A 製造系統開發</text>
+<text x="250" y="378">B 工業工程與數據分析</text>
+<text x="470" y="378">C AI 與流程自動化</text>
+</g>
+</svg>

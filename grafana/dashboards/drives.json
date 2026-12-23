@@ -1,0 +1,269 @@
+{
+  "uid": "drive-risk",
+  "title": "硬碟故障風險",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {
+    "from": "2026-03-01T00:00:00Z",
+    "to": "2026-06-15T00:00:00Z"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "目前重播到哪一週",
+      "description": "",
+      "datasource": {
+        "type": "postgres",
+        "uid": "factory-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "factory-db"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT to_char((SELECT max(week) FROM drive_risk), 'YYYY-MM-DD') AS week"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        },
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "監控中的硬碟",
+      "description": "",
+      "datasource": {
+        "type": "postgres",
+        "uid": "factory-db"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "factory-db"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FROM drive_risk WHERE week = (SELECT max(week) FROM drive_risk)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        },
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "模型看過的故障硬碟",
+      "description": "",
+      "datasource": {
+        "type": "postgres",
+        "uid": "factory-db"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "factory-db"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT max(examples) FROM drive_risk WHERE week = (SELECT max(week) FROM drive_risk)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        },
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "前 10 名中，30 天內真的壞了",
+      "description": "",
+      "datasource": {
+        "type": "postgres",
+        "uid": "factory-db"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "factory-db"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT count(*) FILTER (WHERE (fail_date - week BETWEEN 1 AND 30)) FROM (SELECT * FROM drive_risk WHERE week = (SELECT max(week) FROM drive_risk) ORDER BY score DESC LIMIT 10) t"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/"
+        },
+        "colorMode": "value"
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "最可能壞的 10 顆硬碟",
+      "description": "最後一欄是事後答案，模型打分數時看不到。",
+      "datasource": {
+        "type": "postgres",
+        "uid": "factory-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "factory-db"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT serial_number AS \"序號\", round((score * 100)::numeric, 1) AS \"風險分數\", smart_5 AS \"重配置磁區\", smart_187 AS \"無法修正錯誤\", smart_197 AS \"待處理磁區\", smart_198 AS \"離線壞磁區\", CASE WHEN (fail_date - week BETWEEN 1 AND 30) THEN '是，' || to_char(fail_date, 'MM-DD') || ' 故障' ELSE '否' END AS \"30 天內真的壞了？\" FROM drive_risk WHERE week = (SELECT max(week) FROM drive_risk) ORDER BY score DESC LIMIT 10"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "每週前 20 名的命中率",
+      "description": "",
+      "datasource": {
+        "type": "postgres",
+        "uid": "factory-db"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "factory-db"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT week::timestamp AS time, avg(CASE WHEN (fail_date - week BETWEEN 1 AND 30) THEN 1.0 ELSE 0 END) FILTER (WHERE rank <= 20) AS \"模型挑的前 20 顆\", avg(CASE WHEN (fail_date - week BETWEEN 1 AND 30) THEN 1.0 ELSE 0 END) AS \"隨便挑\" FROM (SELECT *, row_number() OVER (PARTITION BY week ORDER BY score DESC) AS rank FROM drive_risk) t GROUP BY week ORDER BY week"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "showPoints": "always",
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}

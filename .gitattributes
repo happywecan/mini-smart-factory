@@ -1,0 +1,8 @@
+* text=auto
+# cp950 + CRLF，不可被 git 轉換（見 vba/README.md）
+*.bas -text
+*.pbix binary
+*.xlsm binary
+*.pdf binary
+*.png binary
+*.exe binary
