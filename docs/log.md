@@ -62,3 +62,7 @@
 - 做了：`agent/mcp_server.py` 與 compose 服務 `mcp`（D-024）。
 - 發現：匯出資料沒有標記加工中，`v_fab_wip_by_step` 的 `running` 一律是 0，`queued` 其實包含機台上的 lot；已寫進 MCP 工具說明。
 - Docker 又因殘留的 `dockerInference` 起不來；同樣把 `Docker\run` 改名後恢復。
+
+## 2026-12-27（即時展示模式）
+- 做了：`fab/live.py`、即時看板（`live.html` 與 Grafana 版）、即時版 MCP（D-025）；從 general-ai-agent 聊天平台用中文查詢成功，答案與看板一致。
+- 確認：模擬器加了機台目前狀態的紀錄後，固定資料重新產生與原檔逐位元相同。

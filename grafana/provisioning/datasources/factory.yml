@@ -26,3 +26,16 @@ datasources:
       database: $POSTGRES_DB
       sslmode: disable
       postgresVersion: 1600
+
+  # 即時展示模式（docker compose --profile live）：同一個唯讀帳號，讀 factory_live
+  - name: Fab Live DB (read-only)
+    uid: fab-live-db
+    type: postgres
+    url: db:5432
+    user: grafana_ro
+    secureJsonData:
+      password: $GRAFANA_RO_PASSWORD
+    jsonData:
+      database: factory_live
+      sslmode: disable
+      postgresVersion: 1600

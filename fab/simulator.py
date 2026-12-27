@@ -113,6 +113,7 @@ class Fab:
         self.n_released = 0
         self.n_shipped = 0
         self.on_tool: dict[str, Lot] = {}
+        self.tool_now: dict[str, tuple[str, float]] = {}  # 機台目前狀態與開始時間（即時模式顯示用，不影響模擬）
 
     # ---------- 派工 ----------
     def proc_time(self, lot: Lot, step: int) -> float:
@@ -185,24 +186,29 @@ class Fab:
         fail_at_busy = rng.expovariate(1.0 / MTBF_BUSY_MIN)
         next_pm = PM_EVERY_MIN * (0.5 + rng.random())
         idle_from = env.now
+        self.tool_now[tool_id] = ("SBY", idle_from)
         while env.now < horizon:
             # 保養與故障：只在「兩批之間」發生
             if env.now >= next_pm:
                 self.log_state(tool_id, st.name, "SBY", idle_from, env.now)
                 t0 = env.now
+                self.tool_now[tool_id] = ("SDT", t0)
                 yield env.timeout(PM_DURATION_MIN)
                 self.log_state(tool_id, st.name, "SDT", t0, env.now)
                 next_pm += PM_EVERY_MIN
                 idle_from = env.now
+                self.tool_now[tool_id] = ("SBY", idle_from)
                 continue
             if busy_since_repair >= fail_at_busy:
                 self.log_state(tool_id, st.name, "SBY", idle_from, env.now)
                 t0 = env.now
+                self.tool_now[tool_id] = ("UDT", t0)
                 yield env.timeout(rng.expovariate(1.0 / MTTR_MIN))
                 self.log_state(tool_id, st.name, "UDT", t0, env.now)
                 busy_since_repair = 0.0
                 fail_at_busy = rng.expovariate(1.0 / MTBF_BUSY_MIN)
                 idle_from = env.now
+                self.tool_now[tool_id] = ("SBY", idle_from)
                 continue
             if not st.waiting:
                 # 待機。為了讓 PM 準時，最多睡到下次 PM 時間
@@ -216,6 +222,7 @@ class Fab:
             self.on_tool[tool_id] = lot
             self.log_state(tool_id, st.name, "SBY", idle_from, env.now)
             track_in = env.now
+            self.tool_now[tool_id] = ("PRD", track_in)
             dur = self.proc_time(lot, lot.step)
             yield env.timeout(dur)
             track_out = env.now
@@ -223,6 +230,7 @@ class Fab:
             self.log_state(tool_id, st.name, "PRD", track_in, track_out)
             busy_since_repair += dur
             idle_from = env.now
+            self.tool_now[tool_id] = ("SBY", idle_from)
             self.history.append({
                 "lot_id": lot.lot_id, "step_seq": lot.step + 1, "step_name": st.name,
                 "tool_id": tool_id, "arrive": lot.arrive, "track_in": track_in, "track_out": track_out,
@@ -234,12 +242,15 @@ class Fab:
             else:
                 self.enqueue(lot)
 
-    def run(self, days: float):
-        horizon = days * 24 * 60
+    def start(self, horizon: float):
         self.env.process(self.source(horizon))
         for i, (name, n_tools) in enumerate(self.station_defs):
             for k in range(1, n_tools + 1):
                 self.env.process(self.tool(i, f"{name}-{k:02d}", horizon))
+
+    def run(self, days: float):
+        horizon = days * 24 * 60
+        self.start(horizon)
         self.env.run(until=horizon)
         self.horizon = horizon
         for tool_id, (station, since) in self.idle_tail.items():

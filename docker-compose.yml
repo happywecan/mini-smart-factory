@@ -63,6 +63,50 @@ services:
       db:
         condition: service_healthy
 
+  # --- 即時展示模式：docker compose --profile live up -d --build ---
+  live:                        # 一直執行的模擬工廠，寫進獨立的 factory_live
+    profiles: [live]
+    build: ./fab
+    container_name: msf-live
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-factory}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-factory_dev}
+      LIVE_SPEED: ${LIVE_SPEED:-5}     # 現實 1 秒 = 工廠幾分鐘
+      LIVE_INTERARRIVAL: ${LIVE_INTERARRIVAL:-25}   # 平均幾分鐘投一批；25 = 報告的「重載」，看得出排隊
+      LIVE_SEED: ${LIVE_SEED:-48}      # 隨機起點；48 從一開始就看得到微影排隊，方便展示（見 D-025）
+      LIVE_BIND: 0.0.0.0
+    ports:
+      - "127.0.0.1:${LIVE_PORT:-8102}:8102"   # 即時看板
+    volumes:
+      - ./db/init:/app/db/init:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  mcp-live:                    # 同一支 MCP 伺服器，改查 factory_live
+    profiles: [live]
+    build: ./agent
+    container_name: msf-mcp-live
+    restart: unless-stopped
+    environment:
+      MCP_MODE: live
+      MCP_BIND: 0.0.0.0
+      MCP_PORT: ${MCP_LIVE_PORT:-8101}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: factory_live
+      AGENT_RO_PASSWORD: ${AGENT_RO_PASSWORD:-agent_ro_dev}
+    ports:
+      - "127.0.0.1:${MCP_LIVE_PORT:-8101}:${MCP_LIVE_PORT:-8101}"
+    volumes:
+      - mcp-live-audit:/app/agent/audit
+    depends_on:
+      db:
+        condition: service_healthy
+
   grafana:
     image: grafana/grafana:11.4.0
     container_name: msf-grafana
@@ -75,6 +119,7 @@ services:
       # 開發用：免登入觀看。所以下面的 port 只開給本機
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 1s   # 即時看板每秒更新
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/factory.json
     ports:
       - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
@@ -89,3 +134,4 @@ volumes:
   mqtt-data:
   db-data:
   mcp-audit:
+  mcp-live-audit:

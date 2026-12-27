@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Mini Fab 即時模擬</title>
+<style>
+  :root { --page:#0b0e14; --panel:#12161f; --edge:#1f2531; --ink:#f2f4f8; --ink2:#a9b1c0; --ink3:#6f788a; --run:#3987e5; --wait:#d98a1f; --bad:#e5534b; }
+  html,body { margin:0; height:100%; background:var(--page); overflow:hidden; }
+  svg { width:100vw; height:100vh; display:block; font-family:"Noto Sans TC","Microsoft JhengHei UI","Microsoft JhengHei",sans-serif; }
+  text { fill:var(--ink); } .d { fill:var(--ink2); } .m { fill:var(--ink3); } .n { font-variant-numeric:tabular-nums; }
+  .panel { fill:var(--panel); stroke:var(--edge); } .hot { stroke:var(--wait); stroke-width:2; }
+  .lot { stroke:var(--panel); stroke-width:2; }
+  #tip { position:fixed; display:none; pointer-events:none; background:#1d2330; color:#f2f4f8; border:1px solid #333c4d; border-radius:8px;
+         padding:8px 12px; font:14px/1.6 "Microsoft JhengHei",sans-serif; white-space:pre; }
+</style>
+</head>
+<body>
+<svg id="s" viewBox="0 0 1920 1080" role="img" aria-label="模擬晶圓廠即時看板"></svg><div id="tip"></div>
+<script>
+// 畫面完全由「快照 + 工廠時間」決定：draw(T) 給同樣的資料就畫出同樣的畫面，所以可以逐格重播。
+const NAME = { CLEAN: "清洗", LITHO: "微影", ETCH: "蝕刻", DEP: "沉積", INSPECT: "檢查" };
+const STATE = { PRD: "生產中", SBY: "待機", UDT: "✕ 故障", SDT: "◆ 保養" };
+const NS = "http://www.w3.org/2000/svg", svg = document.getElementById("s"), tip = document.getElementById("tip");
+const COL = 344, GAP = 22, X0 = 56, SPAN = 600;                     // SPAN：曲線顯示最近幾分鐘（工廠時間）
+const colX = i => X0 + i * (COL + GAP), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, mix = (a, b, t) => a + (b - a) * t;
+const clock = m => { const d = new Date(Date.UTC(2026, 0, 5) + m * 6e4), p = n => String(n).padStart(2, "0"); return [`${p(d.getUTCMonth() + 1)}/${p(d.getUTCDate())}`, `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`]; };
+function el(tag, attrs, parent = svg, text) { const e = document.createElementNS(NS, tag); set(e, attrs); if (text != null) e.textContent = text; parent.append(e); return e; }
+function set(e, attrs) { for (const k in attrs) if (e["_" + k] !== attrs[k]) e.setAttribute(k, e["_" + k] = attrs[k]); }
+function put(e, text) { if (e.textContent !== String(text)) e.textContent = text; }
+
+let snaps = [], hist = [], ui = null, lots = new Map();
+
+function build(s) {
+  svg.replaceChildren(); lots.clear(); ui = { st: [], tool: {}, bar: [] };
+  el("text", { x: 56, y: 76, "font-size": 38, "font-weight": 700 }, svg, "Mini Fab");
+  el("text", { x: 236, y: 75, "font-size": 24, class: "d" }, svg, "即時模擬");
+  el("text", { x: 56, y: 112, "font-size": 18, class: "m" }, svg, `模擬資料，非真實產線　現實 1 秒 = 工廠 ${s.speed} 分鐘`);
+  [["var(--wait)", "排隊中的貨"], ["var(--run)", "加工中的貨"]].forEach(([c, t], i) => {
+    el("circle", { cx: 66 + i * 150, cy: 150, r: 9, fill: c }); el("text", { x: 84 + i * 150, y: 156, "font-size": 18, class: "d" }, svg, t); });
+  ui.kpi = ["在製品（批）", "近 24 小時完工（批）", "近 3 天逾期率", "生產中的機台"].map((label, i) => {
+    const x = 700 + i * 220; el("text", { x, y: 58, "font-size": 18, class: "d" }, svg, label);
+    return el("text", { x, y: 108, "font-size": 44, "font-weight": 700, class: "n" }); });
+  ui.date = el("text", { x: 1864, y: 58, "font-size": 18, "text-anchor": "end", class: "d n" });
+  ui.time = el("text", { x: 1864, y: 108, "font-size": 44, "font-weight": 700, "text-anchor": "end", class: "n" });
+
+  // 生產路線：微影要走兩次
+  const mid = i => colX(i) + COL / 2, defs = el("defs", {});
+  const mk = el("marker", { id: "a", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 9, markerHeight: 9, orient: "auto", markerUnits: "userSpaceOnUse" }, defs);
+  el("path", { d: "M0 0L8 4L0 8z", fill: "#566074" }, mk);
+  for (const [a, b, h, da, db] of [[0, 1, 26, 0, -60], [1, 2, 26, -20, -20], [2, 1, 26, 20, 20], [1, 3, 48, 60, 0], [3, 4, 26, 20, 0]]) {
+    const xa = mid(a) + da , xb = mid(b) + db, back = b < a, y = 206;
+    const top = back ? y - 8 : y - h;
+    el("path", { d: `M${xa} ${y}C${xa} ${top - 14} ${xb} ${top - 14} ${xb} ${y}`, fill: "none", stroke: "#566074", "stroke-width": 2, "marker-end": "url(#a)" });
+  }
+
+  s.stations.forEach((st, i) => {
+    const x = colX(i), g = {};
+    g.box = el("rect", { x, y: 216, width: COL, height: 484, rx: 14, class: "panel" });
+    el("text", { x: x + 22, y: 262, "font-size": 26, "font-weight": 700 }, svg, NAME[st.name]);
+    el("text", { x: x + 84, y: 261, "font-size": 18, class: "m" }, svg, st.name);
+    g.hot = el("text", { x: x + COL - 22, y: 260, "font-size": 18, "text-anchor": "end", style: "fill:var(--wait)" }, svg, "▲ 排隊最多");
+    g.q = el("text", { x: x + 22, y: 322, "font-size": 44, "font-weight": 700, class: "n" });
+    g.ql = el("text", { x: x + 60, y: 320, "font-size": 18, class: "d" }, svg, "批在排隊");
+    el("line", { x1: x + 22, x2: x + COL - 22, y1: 478, y2: 478, stroke: "var(--edge)", "stroke-width": 2 });
+    ui.st.push(g);
+    s.tools.filter(t => t.station === st.name).forEach((t, k) => {
+      const y = 496 + k * 64;
+      el("rect", { x: x + 16, y, width: COL - 32, height: 54, rx: 10, fill: "#191e29" });
+      el("circle", { cx: x + 46, cy: y + 27, r: 13, fill: "none", stroke: "#39414f", "stroke-width": 2 });
+      el("text", { x: x + 76, y: y + 34, "font-size": 19, class: "n" }, svg, t.id);
+      ui.tool[t.id] = { x: x + 46, y: y + 27, s: el("text", { x: x + COL - 32, y: y + 34, "font-size": 18, "text-anchor": "end", class: "n" }) };
+    });
+  });
+
+  el("rect", { x: 56, y: 724, width: 1076, height: 316, rx: 14, class: "panel" });
+  el("text", { x: 78, y: 764, "font-size": 22, "font-weight": 700 }, svg, "排隊的批數");
+  const key = (x, c, t) => { el("line", { x1: x, x2: x + 26, y1: 757, y2: 757, stroke: c, "stroke-width": 3 }); el("text", { x: x + 34, y: 763, "font-size": 18, class: "d" }, svg, t); };
+  key(230, "var(--wait)", "微影"); key(330, "#566074", "其他四站");
+  ui.grid = el("g", {}); ui.area = el("path", { fill: "var(--wait)", opacity: .12 });
+  ui.line = s.stations.map(st => el("path", { fill: "none", stroke: st.name === "LITHO" ? "var(--wait)" : "#566074", "stroke-width": st.name === "LITHO" ? 3 : 2, "stroke-linejoin": "round" }));
+  svg.append(ui.line[s.stations.findIndex(x => x.name === "LITHO")]);
+  ui.dot = el("circle", { r: 6, fill: "var(--wait)", stroke: "var(--panel)", "stroke-width": 2 });
+  ui.end = el("text", { "font-size": 22, "font-weight": 700, class: "n" });
+  ui.cross = el("line", { y1: 790, y2: 996, stroke: "#6f788a", display: "none" });
+
+  el("rect", { x: 1154, y: 724, width: 710, height: 316, rx: 14, class: "panel" });
+  el("text", { x: 1176, y: 764, "font-size": 22, "font-weight": 700 }, svg, "平均排隊時間");
+  el("text", { x: 1326, y: 763, "font-size": 18, class: "m" }, svg, "分鐘，近 3 天");
+  s.stations.forEach((st, i) => {
+    const y = 794 + i * 47;
+    el("text", { x: 1176, y: y + 20, "font-size": 19, class: "d" }, svg, NAME[st.name]);
+    ui.bar.push([el("path", { fill: st.name === "LITHO" ? "var(--wait)" : "#566074" }), el("text", { y: y + 20, "font-size": 20, "font-weight": 700, class: "n" }), y]);
+  });
+  ui.lots = el("g", {});
+}
+
+function place(s) {   // 每一批貨在這張快照裡的位置
+  const at = new Map();
+  s.stations.forEach((st, i) => st.queue.forEach((id, k) => { k = Math.min(k, 43); at.set(id, { x: colX(i) + 34 + (k % 11) * 27.6, y: 352 + Math.floor(k / 11) * 30, run: 0 }); }));
+  for (const t of s.tools) if (t.lot) at.set(t.lot, { x: ui.tool[t.id].x, y: ui.tool[t.id].y, run: 1 });
+  return at;
+}
+
+function draw(T) {
+  if (!snaps.length) return;
+  if (!ui) build(snaps[0]);
+  let k = 0; while (k < snaps.length - 1 && snaps[k + 1].m <= T) k++;
+  const a = snaps[k], b = snaps[k + 1] || a, f = b === a ? 1 : clamp((T - a.m) / (b.m - a.m), 0, 1), e = ease(clamp(f / .85, 0, 1)), s = f > .5 ? b : a;
+  const A = place(a), B = place(b), seen = new Set([...A.keys(), ...B.keys()]);
+  for (const [id, c] of lots) if (!seen.has(id)) { c.remove(); lots.delete(id); }
+  for (const id of seen) {
+    let c = lots.get(id); if (!c) { c = el("circle", { r: 11, class: "lot" }, ui.lots); c.lot = id; lots.set(id, c); }
+    const p = A.get(id) || { x: 20, y: 352, run: 0, out: 1 }, q = B.get(id) || { x: 1900, y: p.y, run: 1, out: 1 };
+    const lift = Math.abs(q.x - p.x) > 200 ? Math.sin(e * Math.PI) * 26 : 0;
+    set(c, { cx: mix(p.x, q.x, e).toFixed(2), cy: (mix(p.y, q.y, e) - lift).toFixed(2), opacity: mix(p.out ? 0 : 1, q.out ? 0 : 1, e).toFixed(2), fill: (e > .5 ? q : p).run ? "var(--run)" : "var(--wait)" });
+  }
+  const most = Math.max(...s.stations.map(x => x.queue.length)), lead = s.stations.filter(x => x.queue.length === most);
+  s.stations.forEach((st, i) => {
+    const g = ui.st[i], n = st.queue.length, hot = most > 1 && lead.length === 1 && lead[0] === st;
+    put(g.q, n); set(g.ql, { x: colX(i) + 34 + String(n).length * 25 }); set(g.box, { class: hot ? "panel hot" : "panel" }); set(g.hot, { opacity: hot ? 1 : 0 });
+  });
+  for (const t of s.tools) { const o = ui.tool[t.id].s; put(o, t.state === "PRD" ? `${t.lot}　${Math.max(0, Math.round(s.m - t.since))} 分` : STATE[t.state]);
+    set(o, { style: `fill:var(--${t.state === "UDT" ? "bad" : t.state === "PRD" ? "ink2" : t.state === "SDT" ? "ink" : "ink3"})` }); }
+  [s.wip, s.done24, (s.late * 100).toFixed(1) + "%", `${s.tools.filter(t => t.state === "PRD").length} / ${s.tools.length}`].forEach((v, i) => put(ui.kpi[i], v));
+  const [d, h] = clock(Math.floor(T)); put(ui.date, "模擬時間 " + d); put(ui.time, h);
+  chart(T, s); bars(a, b, e);
+}
+
+const CX0 = 118, CX1 = 1064, CY0 = 996, CY1 = 796;
+function chart(T, s) {
+  const pts = hist.filter(p => p.m >= T - SPAN - 10 && p.m <= T), from = T - SPAN;
+  const max = Math.max(4, Math.ceil(Math.max(0, ...hist.filter(p => p.m >= from - 10 && p.m <= T + 10).flatMap(p => p.q)) / 4) * 4);
+  const X = m => clamp(mix(CX0, CX1, (m - from) / SPAN), CX0, CX1), Y = v => mix(CY0, CY1, v / max);
+  ui.scale = { X, from, pts };
+  const marks = []; for (let m = Math.ceil(from / 120) * 120; m < T; m += 120) marks.push(m);
+  ui.grid.replaceChildren();
+  for (const v of [0, max / 2, max]) { el("line", { x1: CX0, x2: CX1, y1: Y(v), y2: Y(v), stroke: "var(--edge)", "stroke-width": 1 }, ui.grid); el("text", { x: CX0 - 14, y: Y(v) + 6, "font-size": 17, "text-anchor": "end", class: "m n" }, ui.grid, v); }
+  for (const m of marks) if (X(m) > CX0 + 24 && X(m) < CX1 - 24) el("text", { x: X(m), y: 1024, "font-size": 17, "text-anchor": "middle", class: "m n" }, ui.grid, clock(m)[1]);
+  if (!pts.length) return;
+  s.stations.forEach((st, i) => {
+    let p = `M${X(pts[0].m)} ${Y(pts[0].q[i])}`; for (const q of pts.slice(1)) p += `H${X(q.m).toFixed(1)}V${Y(q.q[i]).toFixed(1)}`;
+    p += `H${CX1}`; set(ui.line[i], { d: p });
+    if (st.name === "LITHO") { const v = pts.at(-1).q[i]; set(ui.area, { d: p + `V${CY0}H${X(pts[0].m)}z` }); set(ui.dot, { cx: CX1, cy: Y(v) }); set(ui.end, { x: CX1 + 16, y: Y(v) + 8 }); put(ui.end, v); }
+  });
+}
+function bars(a, b, e) {
+  const v = a.stations.map((st, i) => mix(st.avg, b.stations[i].avg, e)), max = Math.max(...v, 1);
+  ui.bar.forEach(([p, t, y], i) => { const w = Math.max(3, v[i] / max * 510), r = Math.min(4, w); set(p, { d: `M1240 ${y}h${w - r}a${r} ${r} 0 0 1 ${r} ${r}v${26 - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${r - w}z` }); set(t, { x: 1240 + w + 12 }); put(t, Math.round(v[i])); });
+}
+
+svg.addEventListener("pointermove", ev => {
+  const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse()); let text = "";
+  if (ui) set(ui.cross, { display: "none" });
+  if (ev.target.lot) { const l = snaps.at(-1).lots[ev.target.lot]; if (l) text = `${ev.target.lot}　產品 ${l.product}\n第 ${l.step} / 6 步`; }
+  else if (ui?.scale && p.x > CX0 && p.x < CX1 && p.y > 780 && p.y < 1000) {
+    const m = ui.scale.from + (p.x - CX0) / (CX1 - CX0) * SPAN, q = ui.scale.pts.filter(x => x.m <= m).at(-1);
+    if (q) { text = clock(m)[1] + "\n" + snaps[0].stations.map((s, i) => `${NAME[s.name]}　${q.q[i]} 批`).join("\n"); set(ui.cross, { display: "inline", x1: p.x, x2: p.x }); }
+  }
+  tip.textContent = text; tip.style.display = text ? "block" : "none"; tip.style.left = Math.min(ev.clientX + 16, innerWidth - 190) + "px"; tip.style.top = Math.min(ev.clientY + 16, innerHeight - 160) + "px";
+});
+
+function feed(d) {
+  if (snaps.length && d.snaps.at(-1).m < snaps.at(-1).m) { snaps = []; ui = null; }        // 模擬重新啟動
+  for (const s of d.snaps) if (!snaps.length || s.m > snaps.at(-1).m) snaps.push(s);
+  snaps = snaps.slice(-8); hist = d.hist;
+}
+if (!new URLSearchParams(location.search).has("replay")) {
+  const poll = async () => { try { feed(await (await fetch("state")).json()); } catch { } setTimeout(poll, 500); }; poll();
+  let T = null, last = null;
+  requestAnimationFrame(function loop(now) {
+    if (snaps.length) {
+      const end = snaps.at(-1).m, step = snaps.at(-1).speed, goal = end - step;
+      T = T == null || Math.abs(T - goal) > 4 * step ? goal : Math.min(end, T + (now - last) / 1000 * step * clamp(1 + (goal - T) / step * .1, .8, 1.2));
+      draw(T);
+    }
+    last = now; requestAnimationFrame(loop);
+  });
+}
+</script>
+</body>
+</html>

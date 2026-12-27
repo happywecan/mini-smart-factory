@@ -87,3 +87,17 @@ Invoke-RestMethod localhost:8000/fab/lots/$lot/events
 ```
 
 測試：`.venv\Scripts\python -m pytest -q`（65 個，不需要資料庫）。
+
+## 即時展示模式
+
+`live.py` 讓同一座模擬工廠一直跑，每秒把變化寫進獨立的資料庫 `factory_live`。規則和 `simulator.py` 完全相同（測試會比對），不是隨機亂填數字。
+
+```powershell
+docker compose --profile live up -d --build     # 啟動
+docker compose stop live mcp-live               # 停止
+docker compose restart live                     # 回到展示起點
+```
+
+- 即時看板：<http://localhost:8102>（`live.html`，每個圓點是一批貨）；Grafana 版：<http://localhost:3000/d/fab-live>；MCP：`http://127.0.0.1:8101/mcp`
+- 現實 1 秒 = 工廠 5 分鐘（`LIVE_SPEED`），只保留工廠時間最近 3 天。
+- 使用重載（`LIVE_INTERARRIVAL=25`）與固定起點（`LIVE_SEED=48`），所以數字**不能和報告的基準負載直接比較**。

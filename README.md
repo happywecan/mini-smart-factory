@@ -20,6 +20,15 @@
 > [!NOTE]
 > **專案定位聲明**：Mini Fab 產線資料與馬達訊號為**模擬資料**（非真實產線經驗），硬碟預測回測則採用公開的真實營運資料集（Backblaze Drive Stats）。本專案的核心在於展示**系統架構設計、併發與安全邊界實作、對照實驗與驗證方法**，所有已知限制均如實記錄。
 
+## 即時展示
+
+![模擬晶圓廠即時看板：貨塞在微影站，AI 的回答與看板一致](docs/media/mini_fab_demo.gif)
+
+模擬工廠持續運轉，每個圓點是一批貨；用中文提問，AI 經人核准後以唯讀方式查詢，答案和看板一致。
+▶ [完整影片（42 秒）](docs/media/mini_fab_demo.mp4)　·　[自己跑起來](fab/README.md#即時展示模式)
+
+*模擬資料，非真實產線。影片以實際錄下的資料與聊天畫面合成：縮短了等待 AI 的時間、調整了打字節奏，滑鼠游標為後製。聊天介面來自另一個專案 [general-ai-agent](https://github.com/happywecan/general-ai-agent)。*
+
 ---
 
 ## 系統架構
@@ -47,6 +56,7 @@
 | **派工與瓶頸分析** | FIFO / SPT / CR 三種規則 × 三種負載 × 15 個 seed | 配對差與 95% 信賴區間；每次模擬執行漏單守恆檢查；Little's Law 核對誤差 0.08–0.22% | [fab/README.md](fab/README.md)、[完整報告](fab/reports/dispatching_report.md) |
 | **NL→SQL Agent** | 自然語言查詢 MES 資料庫 | Gemini 產 SQL → `sqlglot` AST 語法樹守門員 → PostgreSQL 唯讀帳號 `agent_ro` 執行；**安全邊界在資料庫權限而非提示詞** | [agent/README.md](agent/README.md) |
 | **MCP 伺服器** | 讓支援 MCP 的 AI 平台查詢工廠資料 | 三個唯讀工具，沿用同一套 SQL 守門員、唯讀帳號與稽核；僅開放本機 | [agent/README.md](agent/README.md) |
+| **即時展示模式** | 同一座模擬工廠持續運轉，看板每秒更新 | 沿用相同模擬規則，寫入獨立資料庫 `factory_live`，不影響報告的固定資料；仍是模擬資料 | [fab/README.md](fab/README.md) |
 | **報表與工具** | 班報自動化、產線儀表板、機台 log 解析 | Excel VBA 一鍵產出班報與 PDF、Power BI 單頁儀表板、Grafana 監控看板、C 語言 log 解析器 | [vba/](vba/README.md)、[powerbi/](powerbi/README.md) |
 
 ### 關鍵實驗結果（模擬資料，看相對關係而非絕對值）
@@ -56,7 +66,7 @@
 | **瓶頸定位** | 瓶頸在 **LITHO**（利用率約 **85%**、平均排隊約 **76 分鐘**）；在 LITHO 加 1 台機台，基準負載平均 cycle time 從 **8.4 → 4.8 小時**，其他站加機台幾乎無效。 |
 | **派工取捨（重載）** | **SPT** 逾期率最低（約 **20%**，FIFO 約 **77%**），但長 lot 持續被插隊，P95 cycle time 是 FIFO 的 **2.3 倍**、最慢 lot 等了約 **447 小時**；**CR** 的 P95 最低。 |
 | **重入效應** | 單次經過 LITHO 時 CR 幾乎等同 FIFO；改成重入式後 CR 表現明顯優於 FIFO（機制為推測，尚未做隔離實驗）。 |
-| **正確性驗證** | 每次模擬檢查 `投料數 = 出貨數 + 廠內實際盤點 WIP`；Little's Law 核對差距 **0.08–0.22%**；共 **181 個單元測試**（另含 7 個 PostgreSQL 整合測試）。 |
+| **正確性驗證** | 每次模擬檢查 `投料數 = 出貨數 + 廠內實際盤點 WIP`；Little's Law 核對差距 **0.08–0.22%**；共 **190 個單元測試**（另含 7 個 PostgreSQL 整合測試）。 |
 
 ### 視覺化與實驗圖表
 
@@ -187,6 +197,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 
 python fab/analysis/experiment.py             # 重跑派工實驗（約 4 分鐘）
 python fab/load_pg.py fab/reports/base_run    # 載入模擬資料至資料庫（需設 POSTGRES_DB=factory）
+docker compose --profile live up -d --build   # 選用：即時展示模式，看板在 http://localhost:8102
 pytest                                        # 執行單元測試（不需 Docker）
 ```
 

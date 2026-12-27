@@ -87,3 +87,11 @@ def test_http_rejects_foreign_hosts_and_browser_origins(fab, headers, ok):
                 return await c.post("/mcp", json=body, headers={"accept": "application/json, text/event-stream", **headers})
     status = asyncio.run(go()).status_code
     assert (status == 200) if ok else (status in (403, 421))
+
+def test_live_mode_says_so_and_sorts_by_current_queue(tmp_path):
+    if not DEFAULT_DATA.exists():
+        pytest.skip("先執行 fab/analysis/experiment.py 產生 fab/reports/base_run")
+    server = build(DuckExecutor(make_duck(DEFAULT_DATA)), AuditLog(tmp_path / "a.jsonl"), live=True)
+    r = data(call(server, "station_overview"))
+    queued = [x["queued_lots"] for x in r["rows"]]
+    assert r["data_source"] == "live_simulation" and queued == sorted(queued, reverse=True)
