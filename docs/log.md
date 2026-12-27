@@ -57,3 +57,8 @@
 ## 2026-12-22（漏單檢查）
 - 做了：模擬器加入獨立的漏單檢查，更正「Little's Law 證明沒有丟 lot」的錯誤說法（D-023）；全部實驗重跑，原有數字不變。
 - 測試：170 通過、7 略過（需要 PostgreSQL，這次沒有跑）。
+
+## 2026-12-27（唯讀 MCP 伺服器）
+- 做了：`agent/mcp_server.py` 與 compose 服務 `mcp`（D-024）。
+- 發現：匯出資料沒有標記加工中，`v_fab_wip_by_step` 的 `running` 一律是 0，`queued` 其實包含機台上的 lot；已寫進 MCP 工具說明。
+- Docker 又因殘留的 `dockerInference` 起不來；同樣把 `Docker\run` 改名後恢復。

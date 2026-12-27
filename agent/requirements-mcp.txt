@@ -1,0 +1,4 @@
+mcp>=2.4,<3
+psycopg[binary]>=3.2,<4
+python-dotenv>=1.0
+sqlglot>=27

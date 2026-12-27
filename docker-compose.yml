@@ -44,6 +44,25 @@ services:
       db:
         condition: service_healthy
 
+  mcp:                         # 唯讀 MCP 伺服器：給 AI 平台查詢用
+    build: ./agent
+    container_name: msf-mcp
+    restart: unless-stopped
+    environment:
+      MCP_BIND: 0.0.0.0
+      MCP_PORT: ${MCP_PORT:-8100}   # 內外同一個 port，Host 檢查才會一致
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-factory}
+      AGENT_RO_PASSWORD: ${AGENT_RO_PASSWORD:-agent_ro_dev}   # 只拿唯讀帳號，拿不到 factory 的密碼
+    ports:
+      - "127.0.0.1:${MCP_PORT:-8100}:${MCP_PORT:-8100}"   # 沒有登入機制，只開給本機
+    volumes:
+      - mcp-audit:/app/agent/audit
+    depends_on:
+      db:
+        condition: service_healthy
+
   grafana:
     image: grafana/grafana:11.4.0
     container_name: msf-grafana
@@ -69,3 +88,4 @@ services:
 volumes:
   mqtt-data:
   db-data:
+  mcp-audit:

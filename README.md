@@ -46,6 +46,7 @@
 | **迷你 MES** | 投料、進站（track-in）、出站（track-out）、HOLD、查詢 WIP | `SELECT … FOR UPDATE` 鎖定 lot 與機台列防止併發搶機台；重複進站回 `409`；以真實 PostgreSQL 競態測試驗證 | [api/](api/)、[D-013](docs/decisions.md) |
 | **派工與瓶頸分析** | FIFO / SPT / CR 三種規則 × 三種負載 × 15 個 seed | 配對差與 95% 信賴區間；每次模擬執行漏單守恆檢查；Little's Law 核對誤差 0.08–0.22% | [fab/README.md](fab/README.md)、[完整報告](fab/reports/dispatching_report.md) |
 | **NL→SQL Agent** | 自然語言查詢 MES 資料庫 | Gemini 產 SQL → `sqlglot` AST 語法樹守門員 → PostgreSQL 唯讀帳號 `agent_ro` 執行；**安全邊界在資料庫權限而非提示詞** | [agent/README.md](agent/README.md) |
+| **MCP 伺服器** | 讓支援 MCP 的 AI 平台查詢工廠資料 | 三個唯讀工具，沿用同一套 SQL 守門員、唯讀帳號與稽核；僅開放本機 | [agent/README.md](agent/README.md) |
 | **報表與工具** | 班報自動化、產線儀表板、機台 log 解析 | Excel VBA 一鍵產出班報與 PDF、Power BI 單頁儀表板、Grafana 監控看板、C 語言 log 解析器 | [vba/](vba/README.md)、[powerbi/](powerbi/README.md) |
 
 ### 關鍵實驗結果（模擬資料，看相對關係而非絕對值）
@@ -55,7 +56,7 @@
 | **瓶頸定位** | 瓶頸在 **LITHO**（利用率約 **85%**、平均排隊約 **76 分鐘**）；在 LITHO 加 1 台機台，基準負載平均 cycle time 從 **8.4 → 4.8 小時**，其他站加機台幾乎無效。 |
 | **派工取捨（重載）** | **SPT** 逾期率最低（約 **20%**，FIFO 約 **77%**），但長 lot 持續被插隊，P95 cycle time 是 FIFO 的 **2.3 倍**、最慢 lot 等了約 **447 小時**；**CR** 的 P95 最低。 |
 | **重入效應** | 單次經過 LITHO 時 CR 幾乎等同 FIFO；改成重入式後 CR 表現明顯優於 FIFO（機制為推測，尚未做隔離實驗）。 |
-| **正確性驗證** | 每次模擬檢查 `投料數 = 出貨數 + 廠內實際盤點 WIP`；Little's Law 核對差距 **0.08–0.22%**；共 **170 個單元測試**（另含 7 個 PostgreSQL 整合測試）。 |
+| **正確性驗證** | 每次模擬檢查 `投料數 = 出貨數 + 廠內實際盤點 WIP`；Little's Law 核對差距 **0.08–0.22%**；共 **181 個單元測試**（另含 7 個 PostgreSQL 整合測試）。 |
 
 ### 視覺化與實驗圖表
 
@@ -180,7 +181,7 @@ Backblaze 季度資料 ──► 每週快照 + 特徵 ──► 按時間切分
 
 ```powershell
 copy .env.example .env                        # 要使用 NL→SQL Agent 再填入 GOOGLE_API_KEY
-docker compose up -d --build                  # 啟動 MQTT、PostgreSQL、API、Grafana
+docker compose up -d --build                  # 啟動 MQTT、PostgreSQL、API、MCP、Grafana
 python -m venv .venv; .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt -r requirements-dev.txt
 
@@ -306,7 +307,7 @@ docker compose down -v     # 停止並清空資料庫（下次啟動會重新執
 Mini Smart factory/
 ├── fab/              # SimPy 晶圓廠模擬器、派工實驗 (analysis/)、報告與圖表 (reports/)、載入與匯出
 ├── api/              # FastAPI：迷你 MES（交易鎖與 PG 整合測試）＋ 設備查詢 API
-├── agent/            # 自然語言→SQL Agent：sqlglot 守門員、黃金題集、惡意測試與稽核
+├── agent/            # 自然語言→SQL Agent：sqlglot 守門員、黃金題集、惡意測試與稽核；唯讀 MCP 伺服器
 ├── powerbi/          # Power BI 單頁儀表板 (.pbix)、DAX 量值、PostgreSQL 連線說明
 ├── vba/              # Excel VBA 班報 (ShiftReport.bas，cp950 編碼，勿用一般編輯器另存)
 ├── tools/            # C 語言機台 log 解析器 (logparse.c)

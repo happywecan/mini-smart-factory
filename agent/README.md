@@ -26,6 +26,20 @@ ANTHROPIC_API_KEY=...         # 選用：--llm claude
 為什麼不能只叫模型「不要寫 DELETE」：prompt 是建議不是邊界。問題文字可以誘導模型（prompt injection），模型也會單純寫錯。
 所以安全必須由不依賴模型守規矩的程式碼負責。
 
+## MCP 伺服器（讓其他 AI 平台查詢）
+
+`mcp_server.py` 用 MCP（Model Context Protocol）提供三個唯讀工具：`station_overview`（各站排隊與瓶頸）、`get_schema`、`query_fab`。
+SQL 由對方的模型寫，但走同一套守門員、`agent_ro` 帳號與稽核，所以這裡不需要 LLM 金鑰。
+
+```powershell
+docker compose up -d --build mcp        # http://127.0.0.1:8100/mcp
+```
+
+- **沒有登入機制，只綁本機**，並檢查 Host 與 Origin 標頭。不要直接公開到網路。
+- 同一台電腦上的其他容器用 `http://host.docker.internal:8100/mcp` 連線。
+- 稽核存在 Docker volume `mcp-audit`。
+- 查詢結果會交給對方的模型閱讀，所以資料裡的文字（例如 `hold_reason`）可能夾帶惡意指令。這裡只提供查詢；對方平台若同時開了能寫入的工具，仍要由人核准。
+
 ## 目前的驗證狀態（誠實版）
 
 | 項目 | 狀態 |
@@ -41,7 +55,7 @@ ANTHROPIC_API_KEY=...         # 選用：--llm claude
 
 - 白名單欄位與 view 寫死在 `schema_doc.py` 與 `sql_guard.py`，新增 view 要兩邊都改（測試會抓到不一致）。
 - 答案比對是寬鬆的（允許多回傳欄位，浮點比到小數 2 位）。
-- 不把查詢結果再丟回 LLM 做自然語言摘要：結果是不可信資料，回灌會開一個新的 prompt injection 入口，之後要做需另外設計。
+- CLI 不把查詢結果再丟回 LLM 做自然語言摘要（MCP 的用戶端會，見上節）：結果是不可信資料，回灌會開一個新的 prompt injection 入口，之後要做需另外設計。
 - 稽核只寫 JSONL 檔；PLAN.md 原本規劃的 `agent_audit_log` 資料表尚未做。
 
 ## 如何解讀 20/20
